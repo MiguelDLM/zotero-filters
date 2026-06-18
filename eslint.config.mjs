@@ -1,4 +1,4 @@
-// @ts-check
+// @ts-check -- type-check this config file with TypeScript
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 
