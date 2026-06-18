@@ -23,16 +23,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MiguelDLM/Zotero-filter.git"
+    "url": "git+https://github.com/MiguelDLM/zotero-filters.git"
   },
   "author": {
     "name": "MiguelDLM",
     "url": "https://github.com/MiguelDLM"
   },
   "bugs": {
-    "url": "https://github.com/MiguelDLM/Zotero-filter/issues"
+    "url": "https://github.com/MiguelDLM/zotero-filters/issues"
   },
-  "homepage": "https://github.com/MiguelDLM/Zotero-filter#readme",
+  "homepage": "https://github.com/MiguelDLM/zotero-filters#readme",
   "keywords": [
     "zotero",
     "zotero-plugin",

@@ -161,12 +161,22 @@ export class HeaderFilters {
       "display: none",
       "align-items: center !important",
       "justify-content: center !important",
-      "font-size: 14px !important",
+      "font-size: 13px !important",
+      "font-weight: bold !important",
       "line-height: 1 !important",
       "cursor: pointer !important",
-      "color: var(--fill-secondary, #777) !important",
+      "color: #ffffff !important",
+      "background: #ef5350 !important",
       "border-radius: 3px !important",
+      "transition: background 0.15s ease !important",
     ].join("; ");
+
+    clearBtn.addEventListener("mouseover", () => {
+      clearBtn.style.setProperty("background", "#e53935", "important");
+    });
+    clearBtn.addEventListener("mouseout", () => {
+      clearBtn.style.setProperty("background", "#ef5350", "important");
+    });
 
     // Evita que interactuar con el input/botón ordene o seleccione la columna.
     for (const ev of HEADER_EVENTS) {

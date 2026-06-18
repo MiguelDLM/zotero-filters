@@ -1,0 +1,43 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build plugin
+        run: npm run build
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: .scaffold/build/column-filters.xpi
+          draft: false
+          prerelease: false
+          name: Release ${{ github.ref_name }}
+          body: |
+            Column Filters Zotero Plugin Release ${{ github.ref_name }}
+            
+            Download `column-filters.xpi` below and install it in Zotero via **Tools -> Add-ons -> Gear -> Install Add-on From File**.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

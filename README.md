@@ -1,9 +1,12 @@
 # Column Filters for Zotero
 
-> Excel-style column header filters for the Zotero **7 / 8 / 9** item tree.
-> Click the **Filters** button (next to the search box), pick a column, and
-> filter your library by checking values or by conditions like *contains*,
-> *is*, *greater than*, *between*…
+[![GitHub Release](https://img.shields.io/github/v/release/MiguelDLM/zotero-filters?style=flat-square&logo=github&color=blue)](https://github.com/MiguelDLM/zotero-filters/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/MiguelDLM/zotero-filters/total?style=flat-square&logo=github&color=green)](https://github.com/MiguelDLM/zotero-filters/releases)
+[![Zotero Compatibility](https://img.shields.io/badge/Zotero-7%20%7C%208%20%7C%209-red?style=flat-square)](https://www.zotero.org)
+[![License](https://img.shields.io/github/license/MiguelDLM/zotero-filters?style=flat-square&color=orange)](./LICENSE)
+[![Author](https://img.shields.io/badge/author-MiguelDLM-blueviolet?style=flat-square)](https://github.com/MiguelDLM)
+
+Excel-style column header filters for the Zotero **7 / 8 / 9** item tree. Filter your library instantly by typing queries directly inside each column header.
 
 🇪🇸 [Versión en español](./README.es.md)
 
@@ -11,30 +14,22 @@
 
 ## Status
 
-🚧 **Early development (v0.1.0).** The project scaffold, UI, and the
-search-engine integration layer are in place. The exact internal item-tree API
-on Zotero 9 is still being verified against a live client — see
-[`docs/ZOTERO9-NOTES.md`](./docs/ZOTERO9-NOTES.md).
+🚧 **Version 0.1.0.** The core functionality is ready. Search boxes are integrated into the column headers and queries filter results instantly as you type.
 
-## Features (planned / in progress)
+## Features
 
-- [x] Project scaffold (TypeScript + `zotero-plugin-scaffold`)
-- [x] Toolbar button + per-column filter popup (column / operator / value)
-- [x] "List of values" mode (Excel-like checklist of distinct values)
-- [x] Filter → `Zotero.Search` condition translation, combined with AND
-- [ ] Funnel icon injected into each column header (best-effort)
-- [ ] Persisting filters per collection
-- [ ] OR groups within a single column for arbitrary value sets
-- [ ] Preferences pane
+- **Excel-style search boxes**: Integrated directly into each column header.
+- **Instant filtering**: Live filtering (debounced to 300ms) or press `Enter` to filter immediately.
+- **Cumulative filters (AND)**: Apply queries across multiple columns to narrow down results.
+- **Easy clear**: A noticeable red "×" button with smooth hover effects appears inside the search box when active, allowing you to instantly clear the column's filter.
+- **Focus protection**: Keeps your keyboard cursor focused while typing, preventing Zotero's default item tree from jumping or stealing focus.
+- **Safe unmounting**: Restores Zotero's default header height and styles when the plugin is disabled or uninstalled.
 
-## How it works (short version)
+## How it works
 
-Zotero builds the item tree from the active *collection tree row*'s search
-object. Instead of fighting the virtualized table internals, this plugin wraps
-that search object to **add conditions** derived from your column filters, then
-refreshes the view. Clearing a filter restores the original search.
+Zotero builds the item tree from the active *collection tree row*'s search object. Instead of fighting the virtualized table DOM internals (which recycle rows on scroll), this plugin safely wraps `getSearchObject()` to inject custom search query conditions, clears Zotero's query cache (`CollectionTreeCache`), and refreshes the tree. This ensures fast, indexed, and virtualization-safe filtering.
 
-The full design rationale is in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+For the full design details, check out [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 ## Development
 
@@ -47,14 +42,14 @@ npm start                 # launches Zotero with the plugin loaded + live reload
 npm run build             # produces the .xpi in .scaffold/build
 ```
 
-> ⚠️ Always develop against a **separate Zotero profile**, never your main
-> library. Create one with `zotero -P`.
+> ⚠️ Always develop against a **separate Zotero profile**, never your main library. Create one with `zotero -P`.
 
 ## Installation (end users)
 
-Once a release exists: download the `.xpi` from the
-[Releases](https://github.com/MiguelDLM/Zotero-filter/releases) page, then in
-Zotero go to **Tools → Plugins → ⚙ → Install Plugin From File…**
+1. Download the `.xpi` file from the [Releases](https://github.com/MiguelDLM/zotero-filters/releases) page.
+2. In Zotero, go to **Tools → Add-ons**.
+3. Click the gear icon (⚙) at the top-right and select **Install Add-on From File…**.
+4. Select the downloaded `.xpi` file and confirm the installation.
 
 ## License
 
