@@ -1,0 +1,36 @@
+# === Dependencias y artefactos de build ===
+node_modules/
+build/
+dist/
+.scaffold/
+addon/content/index.js*
+*.xpi
+*.log
+
+# === Datos sensibles y rutas locales de mi PC ===
+# El scaffold de Zotero usa .env para la ruta del binario de Zotero y del perfil
+# de desarrollo en esta máquina. NUNCA se sube (contiene rutas absolutas locales).
+.env
+.env.*
+!.env.example
+# Perfil de desarrollo de Zotero (datos personales de la biblioteca)
+.zotero-dev-profile/
+*.profile/
+# Cualquier credencial / token
+secrets.json
+*.pem
+*.key
+
+# === Documentación interna para agentes (local, acumula errores aprendidos) ===
+# Se mantiene fuera del repo a propósito: notas crudas y específicas de este PC.
+.agent/
+AGENT_NOTES.md
+LESSONS.local.md
+
+# === Editores / SO ===
+.vscode/
+.idea/
+.DS_Store
+*.tmp
+*.temp
+*.swp

@@ -1,0 +1,61 @@
+{
+  "name": "zotero-column-filters",
+  "version": "0.1.0",
+  "description": "Excel-style column header filters for the Zotero 7/8/9 item tree — filter your library by clicking the funnel icon on any column",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "zotero-plugin build",
+    "build:dev": "zotero-plugin build --dev",
+    "start": "zotero-plugin dev",
+    "stop": "zotero-plugin stop",
+    "reload": "zotero-plugin reload",
+    "release": "zotero-plugin release",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "echo \"Tests not implemented\" && exit 0"
+  },
+  "config": {
+    "addonName": "Column Filters",
+    "addonID": "column-filters@zotero.org",
+    "addonRef": "column-filters",
+    "addonInstance": "ZoteroColumnFilters",
+    "prefsPrefix": "extensions.zotero.column-filters"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MiguelDLM/Zotero-filter.git"
+  },
+  "author": {
+    "name": "MiguelDLM",
+    "url": "https://github.com/MiguelDLM"
+  },
+  "bugs": {
+    "url": "https://github.com/MiguelDLM/Zotero-filter/issues"
+  },
+  "homepage": "https://github.com/MiguelDLM/Zotero-filter#readme",
+  "keywords": [
+    "zotero",
+    "zotero-plugin",
+    "filter",
+    "column",
+    "item-tree",
+    "autofilter"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "zotero-plugin-toolkit": "^2.3.22",
+    "zotero-types": "^4.1.0-beta.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.25.9",
+    "eslint": "^9.0.0",
+    "typescript": "^5.0.0",
+    "typescript-eslint": "^8.0.0",
+    "zotero-plugin-scaffold": "^0.8.0"
+  }
+}
