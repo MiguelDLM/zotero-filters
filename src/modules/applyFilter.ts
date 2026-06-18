@@ -95,6 +95,15 @@ export async function applyToItemsView(set: FilterSet): Promise<boolean> {
     } else {
       patchSearchObject(ctr, conditions, set.joinMode);
     }
+
+    // Invalidar los resultados cacheados del row para forzar una nueva consulta.
+    // `getSearchResults()` cachea en `_cachedResults`; `clearCache()` lo borra
+    // (es lo que llama internamente `setSearch`).
+    if (typeof ctr.clearCache === "function") ctr.clearCache();
+    if (typeof (Zotero as any).CollectionTreeCache?.clear === "function") {
+      (Zotero as any).CollectionTreeCache.clear();
+    }
+
     if (typeof itemTree.refresh === "function") await itemTree.refresh();
     itemTree.tree?.invalidate?.();
     log(`Filtros aplicados: ${conditions.length} condicion(es)`);
@@ -116,8 +125,11 @@ function patchSearchObject(
     ctr[PATCH_FLAG] = true;
   }
   const original = ctr[`${PATCH_FLAG}Original`];
-  ctr.getSearchObject = function () {
-    const search = original.call(this);
+  ctr.getSearchObject = async function () {
+    // `await` desenvuelve tanto promesas nativas como las de otro realm
+    // (Zotero.Promise/bluebird), donde `instanceof Promise` falla. Sobre un
+    // valor no-thenable, `await` lo devuelve tal cual.
+    const search = await original.call(this);
     try {
       if (joinMode === "any") search.addCondition("joinMode", "any", null);
       for (const c of conditions) {

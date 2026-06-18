@@ -14,7 +14,15 @@ import { log } from "../utils/log";
 
 const INPUT_CLASS = "column-filters-input";
 const DEBOUNCE_MS = 300;
-const HEADER_EVENTS = ["mousedown", "mouseup", "click", "dblclick"];
+const HEADER_EVENTS = [
+  "mousedown",
+  "mouseup",
+  "click",
+  "dblclick",
+  "keydown",
+  "keypress",
+  "keyup",
+];
 
 export class HeaderFilters {
   private observer: MutationObserver | null = null;
@@ -37,6 +45,7 @@ export class HeaderFilters {
     this.observer = null;
     if (this.debounceTimer) this.win.clearTimeout(this.debounceTimer);
     this.removeInputs();
+    this.restoreHeaderStyles();
   }
 
   /** Reinyecta tras un cambio externo de columnas/colección. */
@@ -65,6 +74,12 @@ export class HeaderFilters {
     const cells = getHeaderCells(root);
     if (!cells.length) return;
 
+    const header = root.querySelector(".virtualized-table-header") as HTMLElement | null;
+    if (header) {
+      header.style.setProperty("height", "56px", "important");
+      header.style.setProperty("min-height", "56px", "important");
+    }
+
     this.injecting = true;
     try {
       for (const { dataKey, cell } of cells) {
@@ -89,10 +104,12 @@ export class HeaderFilters {
   private injectInto(dataKey: string, cell: HTMLElement): void {
     const doc = this.win.document;
 
-    // La celda pasa a apilar verticalmente: título arriba, filtro abajo.
-    cell.style.flexDirection = "column";
-    cell.style.alignItems = "stretch";
-    cell.style.justifyContent = "flex-start";
+    // Usar posicionamiento relativo y padding inferior para colocar el buscador abajo sin alterar el flex original del título
+    cell.style.setProperty("position", "relative", "important");
+    cell.style.setProperty("padding-bottom", "26px", "important");
+    cell.style.setProperty("box-sizing", "border-box", "important");
+    cell.style.setProperty("height", "100%", "important");
+    cell.style.setProperty("overflow", "visible", "important");
 
     const input = doc.createElementNS(
       "http://www.w3.org/1999/xhtml",
@@ -103,21 +120,24 @@ export class HeaderFilters {
     input.placeholder = "⏷";
     input.title = "Filtrar esta columna";
     input.value = this.set.filters.get(dataKey)?.value ?? "";
-    input.setAttribute(
-      "style",
-      [
-        "width: 100%",
-        "box-sizing: border-box",
-        "margin: 2px 0 1px",
-        "padding: 1px 4px",
-        "font-size: 11px",
-        "font-weight: normal",
-        "border: 1px solid var(--fill-quinary, #ccc)",
-        "border-radius: 3px",
-        "background: var(--material-background, Field)",
-        "color: var(--fill-primary, FieldText)",
-      ].join("; "),
-    );
+
+    // Posicionar el input absolutamente en la zona inferior de la celda
+    input.style.cssText = [
+      "position: absolute !important",
+      "bottom: 3px !important",
+      "left: 4px !important",
+      "right: 4px !important",
+      "height: 20px !important",
+      "box-sizing: border-box !important",
+      "margin: 0 !important",
+      "padding: 1px 4px !important",
+      "font-size: 11px !important",
+      "font-weight: normal !important",
+      "border: 1px solid var(--fill-quinary, #ccc) !important",
+      "border-radius: 3px !important",
+      "background: var(--material-background, Field) !important",
+      "color: var(--fill-primary, FieldText) !important",
+    ].join("; ");
 
     // Evita que interactuar con el input ordene/seleccione la columna.
     for (const ev of HEADER_EVENTS) {
@@ -159,6 +179,24 @@ export class HeaderFilters {
       root.querySelectorAll(`.${INPUT_CLASS}`),
     )) {
       input.remove();
+    }
+  }
+
+  private restoreHeaderStyles(): void {
+    const root = getItemTreeRoot(this.win);
+    if (!root) return;
+    const header = root.querySelector(".virtualized-table-header") as HTMLElement | null;
+    if (header) {
+      header.style.removeProperty("height");
+      header.style.removeProperty("min-height");
+    }
+    const cells = getHeaderCells(root);
+    for (const { cell } of cells) {
+      cell.style.removeProperty("position");
+      cell.style.removeProperty("padding-bottom");
+      cell.style.removeProperty("box-sizing");
+      cell.style.removeProperty("height");
+      cell.style.removeProperty("overflow");
     }
   }
 }

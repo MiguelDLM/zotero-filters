@@ -12,10 +12,20 @@ folder instead — see `.agent/README.md`.)
 
 - `Zotero.getActiveZoteroPane().itemsView` → the active `ItemTree` instance.
 - `itemsView.collectionTreeRow` → the active collection/library row.
-- `itemsView.collectionTreeRow.getSearchObject()` → **TO VERIFY**: returns a
-  `Zotero.Search` used to populate the tree. We wrap this to add conditions.
-  - Zotero `main` refactored some of this into a `rowProvider`; confirm the
-    method still exists on the collection tree row (or find the new owner).
+- `itemsView.collectionTreeRow.getSearchObject()` → **CONFIRMED (live, 2026-06-18)**:
+  it exists, is **async**, and returns a real `Zotero.Search` (has `addCondition`).
+  Call chain feeding the tree: `getItems()` → `getSearchResults()` (caches in
+  `_cachedResults`, calls `s.search()`) → `getSearchObject()`.
+  - ⚠️ **Gotcha:** the promise it returns is NOT `instanceof Promise` in our
+    bundle's realm (Zotero.Promise/bluebird). Always `await` the original; do
+    not branch on `instanceof Promise` (that leaves you holding the unresolved
+    promise → `search.addCondition is not a function`).
+  - To force a fresh query after changing conditions, call
+    `collectionTreeRow.clearCache()` (what `setSearch` uses), then
+    `itemsView.refresh()`.
+  - Quick-search is added internally as `addCondition('quicksearch-<mode>',
+    'contains', searchText)` on the outer scoped search — our per-column
+    `addCondition('title','contains',…)` etc. are added the same way.
 - `itemsView.refresh()` and `itemsView.tree.invalidate()` → re-render after a
   search change. **TO VERIFY** exact names.
 - Columns: `itemsView._getColumns()` or `itemsView.columns` → array with
