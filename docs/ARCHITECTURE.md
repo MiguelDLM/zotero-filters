@@ -76,14 +76,28 @@ Column → search field mapping lives in `src/modules/columns.ts`
 
 ## 4. UI
 
-- **Entry point:** a `Filters` toolbar button injected next to the quick-search
-  box (`#zotero-tb-search`). Shows a badge with the active-filter count.
-- **Popup:** `src/modules/filterPopup.ts` builds a XUL `<panel>` with a column
-  menu, an operator menu, and a dynamic value area (text input(s) or the
-  distinct-value checklist). Apply / Clear / Clear-all buttons.
-- **Future / best-effort:** inject a small funnel ▾ affordance into each column
-  header so users can click the header directly. The header is React-rendered,
-  so this is attempted defensively and may need MutationObserver re-injection.
+**Primary UI (v0.2): a filter box inside every column header** — Excel-style.
+
+- `src/modules/headerFilters.ts` injects a text `<input>` into each
+  `div.cell` of `div.virtualized-table-header`, below the column title. As the
+  user types, the column is filtered live (debounced ~300ms) on the active
+  collection using a `contains` condition.
+- **Why inside the cell** (not a separate row): column width is driven by
+  `flex-basis` on the cell itself. Injecting the input into the cell makes it
+  inherit that width, so it stays aligned automatically on resize, reorder, and
+  horizontal scroll — no manual width mirroring.
+- **Surviving React re-renders:** the header is React-rendered and rebuilt on
+  collection change / sort / column edits, which removes our inputs. A
+  `MutationObserver` on the header re-injects them and restores their value from
+  the `FilterSet`.
+- **Not stealing header clicks:** `mousedown`/`mouseup`/`click`/`dblclick` on the
+  input call `stopPropagation()` so typing doesn't trigger column sort.
+- The column `dataKey` is read from the header cell's `span.label` className
+  (`label <dataKey>`); `.resizer` elements are ignored.
+
+**Deferred:** `src/modules/filterPopup.ts` (XUL `<panel>` with operator +
+distinct-value checklist) is kept for an advanced per-column menu (operators
+other than `contains`, value checklist) but is not wired into the header UI yet.
 
 ## 5. Module layout
 

@@ -1,17 +1,12 @@
 // Column Filters — ciclo de vida del addon y montaje de la UI.
+//
+// UI: una casilla de filtro inyectada en cada cabecera de columna del item tree
+// (estilo Excel). El usuario escribe y la colección activa se filtra en vivo.
 
-import {
-  ColumnFilter,
-  FilterSet,
-  countActive,
-  createEmptyFilterSet,
-} from "./modules/filterModel";
+import { FilterSet, createEmptyFilterSet } from "./modules/filterModel";
 import { applyToItemsView, clearAll } from "./modules/applyFilter";
-import { FilterPopup } from "./modules/filterPopup";
+import { HeaderFilters } from "./modules/headerFilters";
 import { log } from "./utils/log";
-
-const NS_XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
-const BUTTON_ID = "column-filters-toolbar-button";
 
 class ZoteroColumnFiltersAddon {
   id = "";
@@ -19,7 +14,7 @@ class ZoteroColumnFiltersAddon {
   rootURI = "";
 
   private set: FilterSet = createEmptyFilterSet();
-  private windows = new Set<Window>();
+  private byWindow = new Map<Window, HeaderFilters>();
 
   init({ id, version, rootURI }: { id: string; version: string; rootURI: string }) {
     this.id = id;
@@ -30,102 +25,37 @@ class ZoteroColumnFiltersAddon {
 
   addToAllWindows() {
     for (const win of Zotero.getMainWindows()) {
-      if (win.ZoteroPane) this.onMainWindowLoad(win as unknown as Window);
+      if ((win as any).ZoteroPane) this.onMainWindowLoad(win as unknown as Window);
     }
   }
 
   removeFromAllWindows() {
-    for (const win of Array.from(this.windows)) this.onMainWindowUnload(win);
+    for (const win of Array.from(this.byWindow.keys())) this.onMainWindowUnload(win);
     clearAll();
   }
 
   onMainWindowLoad(win: Window) {
-    this.windows.add(win);
+    if (this.byWindow.has(win)) return;
     try {
-      this.injectToolbarButton(win);
+      const hf = new HeaderFilters(win, this.set, () => applyToItemsView(this.set));
+      hf.mount();
+      this.byWindow.set(win, hf);
+      log("HeaderFilters mounted");
     } catch (e) {
-      log("injectToolbarButton falló", e);
+      log("onMainWindowLoad failed", e);
     }
   }
 
   onMainWindowUnload(win: Window) {
-    this.windows.delete(win);
-    win.document.getElementById(BUTTON_ID)?.remove();
+    const hf = this.byWindow.get(win);
+    if (hf) {
+      hf.unmount();
+      this.byWindow.delete(win);
+    }
   }
 
   shutdown() {
     this.removeFromAllWindows();
-  }
-
-  // --- UI ---------------------------------------------------------------
-
-  private injectToolbarButton(win: Window) {
-    const doc = win.document;
-    if (doc.getElementById(BUTTON_ID)) return;
-
-    // Ancla preferida: junto a la barra de búsqueda de la pestaña de biblioteca.
-    const anchor =
-      doc.getElementById("zotero-tb-search") ||
-      doc.querySelector("#zotero-items-toolbar") ||
-      doc.getElementById("zotero-tb-sync");
-    if (!anchor) {
-      log("No se encontró ancla para el botón de la barra");
-      return;
-    }
-
-    const btn = doc.createElementNS(NS_XUL, "toolbarbutton") as any;
-    btn.id = BUTTON_ID;
-    btn.setAttribute("label", "Filtros");
-    btn.setAttribute("tooltiptext", "Filtrar items por columna");
-    btn.setAttribute("type", "button");
-    btn.setAttribute(
-      "style",
-      "list-style-image: none; -moz-appearance: toolbarbutton; padding: 0 6px;",
-    );
-    btn.textContent = "⏷ Filtros";
-
-    btn.addEventListener("command", () => this.openPopup(win, btn));
-    anchor.parentNode?.insertBefore(btn, anchor.nextSibling);
-    this.updateBadge(win);
-  }
-
-  private openPopup(win: Window, anchor: Element, preselectColumn?: string) {
-    const popup = new FilterPopup(win, this.set, {
-      onApply: (filter: ColumnFilter) => this.applyFilter(filter),
-      onClear: (dataKey: string) => this.clearFilter(dataKey),
-      onClearAll: () => this.clearFilters(),
-    });
-    popup.show(anchor, preselectColumn);
-  }
-
-  private async applyFilter(filter: ColumnFilter) {
-    this.set.filters.set(filter.dataKey, filter);
-    await applyToItemsView(this.set);
-    this.updateAllBadges();
-  }
-
-  private async clearFilter(dataKey: string) {
-    this.set.filters.delete(dataKey);
-    await applyToItemsView(this.set);
-    this.updateAllBadges();
-  }
-
-  private async clearFilters() {
-    this.set.filters.clear();
-    await applyToItemsView(this.set);
-    this.updateAllBadges();
-  }
-
-  private updateAllBadges() {
-    for (const win of this.windows) this.updateBadge(win);
-  }
-
-  private updateBadge(win: Window) {
-    const btn = win.document.getElementById(BUTTON_ID);
-    if (!btn) return;
-    const n = countActive(this.set);
-    btn.setAttribute("label", n > 0 ? `⏷ Filtros (${n})` : "⏷ Filtros");
-    btn.textContent = n > 0 ? `⏷ Filtros (${n})` : "⏷ Filtros";
   }
 }
 

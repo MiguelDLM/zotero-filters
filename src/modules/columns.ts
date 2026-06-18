@@ -22,6 +22,60 @@ export function getActiveItemTree(): any | null {
   }
 }
 
+/**
+ * Localiza el elemento raíz del item tree (VirtualizedTable) en una ventana.
+ * Intenta primero la referencia interna `tree._topDiv`; si no, cae al id conocido.
+ */
+export function getItemTreeRoot(win: Window): HTMLElement | null {
+  try {
+    const itemTree = getActiveItemTree();
+    const root = itemTree?.tree?._topDiv as HTMLElement | undefined;
+    if (root && root.isConnected) return root;
+  } catch (e) {
+    log("getItemTreeRoot via _topDiv failed", e);
+  }
+  // El item tree principal de ZoteroPane se monta con este id.
+  return (
+    (win.document.getElementById("item-tree-main-default") as HTMLElement) ||
+    (win.document.querySelector(
+      "#zotero-items-tree .virtualized-table, #item-tree-main-default",
+    ) as HTMLElement) ||
+    null
+  );
+}
+
+export interface HeaderCell {
+  dataKey: string;
+  cell: HTMLElement;
+}
+
+/**
+ * Devuelve las celdas de cabecera de columna del item tree con su dataKey.
+ * El dataKey se lee de la clase del `span.label` (className = "label <dataKey>").
+ * Los `.resizer` se descartan automáticamente (no son `.cell`).
+ */
+export function getHeaderCells(root: HTMLElement): HeaderCell[] {
+  const out: HeaderCell[] = [];
+  try {
+    const header = root.querySelector(".virtualized-table-header");
+    if (!header) return out;
+    const cells = header.querySelectorAll<HTMLElement>(".cell");
+    for (const cell of Array.from(cells)) {
+      const label = cell.querySelector("span.label");
+      let dataKey = "";
+      if (label) {
+        dataKey =
+          Array.from(label.classList).find((c) => c !== "label") ?? "";
+      }
+      if (!dataKey) continue;
+      out.push({ dataKey, cell });
+    }
+  } catch (e) {
+    log("getHeaderCells failed", e);
+  }
+  return out;
+}
+
 /** Columnas actualmente visibles en el item tree, con su etiqueta. */
 export function getVisibleColumns(itemTree: any): ColumnInfo[] {
   const out: ColumnInfo[] = [];
