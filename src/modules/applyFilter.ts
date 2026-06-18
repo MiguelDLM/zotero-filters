@@ -33,6 +33,10 @@ export function filterToConditions(f: ColumnFilter): SearchCondition[] {
 
   switch (f.operator) {
     case "contains":
+      // El campo `date` NO soporta `contains`. El operador `is` sí admite
+      // coincidencia parcial: "2001" -> 2001-__-__ (LIKE), "2001-05" -> mes,
+      // lo que permite filtrar por año/mes tal como espera el usuario.
+      if (isDate) return [{ condition: field, operator: "is", value: f.value! }];
       return [{ condition: field, operator: "contains", value: f.value! }];
     case "notContains":
       return [{ condition: field, operator: "doesNotContain", value: f.value! }];

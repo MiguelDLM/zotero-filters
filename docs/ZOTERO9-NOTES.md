@@ -50,6 +50,12 @@ folder instead — see `.agent/README.md`.)
 - Operators seen in Zotero: `is`, `isNot`, `contains`, `doesNotContain`,
   `beginsWith`, `isBefore`, `isAfter`, `isInTheLast`, … **TO VERIFY** which
   apply to numeric fields (`isGreaterThan`/`isLessThan` may not exist for all).
+- **`date` field (CONFIRMED 2026-06-18):** does **NOT** support `contains`.
+  Operators: `is`, `isNot`, `isBefore`, `isAfter`, `isInTheLast`. `is`/`isNot`
+  accept **partial** values via `LIKE`: "2001" → `2001-__-__` (matches the whole
+  year), "2001-05" → that month. `isBefore`/`isAfter` need full dates. So for the
+  header box (which sends `contains`) we translate `contains`→`is` for date
+  fields. Applies to `date`, `dateAdded`, `dateModified`, `accessDate`.
 
 ## Toolbar anchors
 
