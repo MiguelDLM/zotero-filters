@@ -14,7 +14,7 @@ Filtros de cabecera de columna estilo Excel para el árbol de elementos de Zoter
 
 ## Estado
 
-🚧 **Versión 0.1.0.** La funcionalidad principal está lista. Los cuadros de búsqueda se integran en las cabeceras de columna y las consultas filtran los resultados al instante a medida que escribes.
+🚧 **Versión 0.1.1.** La funcionalidad principal está lista. Los cuadros de búsqueda se integran en las cabeceras de columna y las consultas filtran los resultados al instante a medida que escribes.
 
 ## Características
 
