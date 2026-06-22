@@ -81,6 +81,9 @@ export function buildConditions(set: FilterSet): SearchCondition[] {
 
 const PATCH_FLAG = "__columnFiltersPatched";
 
+/** Conjunto de todos los CTR parcheados, para poder restaurarlos todos al limpiar. */
+const patchedCTRs = new Set<any>();
+
 /** Aplica el conjunto de filtros a la vista de items activa. */
 export async function applyToItemsView(set: FilterSet): Promise<boolean> {
   const pane = Zotero.getActiveZoteroPane();
@@ -95,7 +98,11 @@ export async function applyToItemsView(set: FilterSet): Promise<boolean> {
 
   try {
     if (conditions.length === 0) {
-      restoreSearchObject(ctr);
+      // Al limpiar, restaurar TODOS los CTR que hayan sido parcheados,
+      // no solo el activo. Esto evita que un CTR anterior (p.ej. el de la
+      // biblioteca) quede con el parche huérfano cuando el usuario borró
+      // los filtros desde otra colección.
+      restoreAllPatched();
     } else {
       patchSearchObject(ctr, conditions, set.joinMode);
     }
@@ -127,6 +134,7 @@ function patchSearchObject(
   if (!ctr[PATCH_FLAG]) {
     ctr[`${PATCH_FLAG}Original`] = ctr.getSearchObject;
     ctr[PATCH_FLAG] = true;
+    patchedCTRs.add(ctr);
   }
   const original = ctr[`${PATCH_FLAG}Original`];
   ctr.getSearchObject = async function () {
@@ -151,14 +159,21 @@ function restoreSearchObject(ctr: any): void {
     ctr.getSearchObject = ctr[`${PATCH_FLAG}Original`];
     delete ctr[`${PATCH_FLAG}Original`];
     delete ctr[PATCH_FLAG];
+    patchedCTRs.delete(ctr);
   }
 }
 
-/** Limpia cualquier parche dejado en la vista actual (usar en shutdown). */
+/** Restaura todos los CTR que hayamos parcheado alguna vez. */
+function restoreAllPatched(): void {
+  for (const ctr of Array.from(patchedCTRs)) {
+    restoreSearchObject(ctr);
+  }
+}
+
+/** Limpia cualquier parche dejado en cualquier vista (usar en shutdown). */
 export function clearAll(): void {
   try {
-    const ctr = (Zotero.getActiveZoteroPane()?.itemsView as any)?.collectionTreeRow;
-    if (ctr) restoreSearchObject(ctr);
+    restoreAllPatched();
   } catch (e) {
     log("clearAll falló", e);
   }
