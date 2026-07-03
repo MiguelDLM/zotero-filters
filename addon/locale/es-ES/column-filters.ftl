@@ -18,3 +18,5 @@ column-filters-search-values = Buscar valores…
 column-filters-join-all = Cumplir todas las condiciones (Y)
 column-filters-join-any = Cumplir cualquier condición (O)
 column-filters-active = { $count } filtro(s) activo(s)
+column-filters-input-tooltip = Filtrar esta columna
+column-filters-clear-tooltip = Quitar el filtro de esta columna

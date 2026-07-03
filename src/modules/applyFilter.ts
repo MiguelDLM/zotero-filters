@@ -107,22 +107,39 @@ export async function applyToItemsView(set: FilterSet): Promise<boolean> {
       patchSearchObject(ctr, conditions, set.joinMode);
     }
 
-    // Invalidar los resultados cacheados del row para forzar una nueva consulta.
-    // `getSearchResults()` cachea en `_cachedResults`; `clearCache()` lo borra
-    // (es lo que llama internamente `setSearch`).
-    if (typeof ctr.clearCache === "function") ctr.clearCache();
-    if (typeof (Zotero as any).CollectionTreeCache?.clear === "function") {
-      (Zotero as any).CollectionTreeCache.clear();
-    }
-
-    if (typeof itemTree.refresh === "function") await itemTree.refresh();
-    itemTree.tree?.invalidate?.();
+    await refreshView(itemTree, ctr);
     log(`Filtros aplicados: ${conditions.length} condicion(es)`);
     return true;
   } catch (e) {
     log("applyToItemsView falló", e);
     restoreSearchObject(ctr);
     return false;
+  }
+}
+
+/**
+ * Invalida las cachés del row y fuerza al item tree a reconsultar.
+ * `getSearchResults()` cachea en `_cachedResults`; `clearCache()` lo borra
+ * (es lo que llama internamente `setSearch`).
+ */
+async function refreshView(itemTree: any, ctr: any): Promise<void> {
+  if (typeof ctr.clearCache === "function") ctr.clearCache();
+  if (typeof (Zotero as any).CollectionTreeCache?.clear === "function") {
+    (Zotero as any).CollectionTreeCache.clear();
+  }
+  if (typeof itemTree.refresh === "function") await itemTree.refresh();
+  itemTree.tree?.invalidate?.();
+}
+
+/** Refresca la vista activa (tras restaurar parches fuera de applyToItemsView). */
+async function refreshActiveView(): Promise<void> {
+  try {
+    const pane = Zotero.getActiveZoteroPane();
+    const itemTree = pane?.itemsView as any;
+    const ctr = itemTree?.collectionTreeRow;
+    if (itemTree && ctr) await refreshView(itemTree, ctr);
+  } catch (e) {
+    log("refreshActiveView falló", e);
   }
 }
 
@@ -170,10 +187,16 @@ function restoreAllPatched(): void {
   }
 }
 
-/** Limpia cualquier parche dejado en cualquier vista (usar en shutdown). */
+/**
+ * Limpia cualquier parche dejado en cualquier vista (usar al desactivar el
+ * plugin). Si había filtros activos, refresca la vista para que el usuario
+ * no se quede mirando una lista filtrada sin forma de quitar el filtro.
+ */
 export function clearAll(): void {
   try {
+    const hadPatches = patchedCTRs.size > 0;
     restoreAllPatched();
+    if (hadPatches) void refreshActiveView();
   } catch (e) {
     log("clearAll falló", e);
   }

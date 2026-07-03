@@ -30,7 +30,11 @@ export function getItemTreeRoot(win: Window): HTMLElement | null {
   try {
     const itemTree = getActiveItemTree();
     const root = itemTree?.tree?._topDiv as HTMLElement | undefined;
-    if (root && root.isConnected) return root;
+    // El pane "activo" es global: con varias ventanas abiertas puede pertenecer
+    // a OTRA ventana, y usar su root aquí inyectaría los inputs donde no toca.
+    if (root && root.isConnected && root.ownerDocument?.defaultView === win) {
+      return root;
+    }
   } catch (e) {
     log("getItemTreeRoot via _topDiv failed", e);
   }
@@ -59,14 +63,14 @@ export function getHeaderCells(root: HTMLElement): HeaderCell[] {
   try {
     const header = root.querySelector(".virtualized-table-header");
     if (!header) return out;
-    const cells = header.querySelectorAll<HTMLElement>(".cell");
-    for (const cell of Array.from(cells)) {
+    const cells = Array.from(header.querySelectorAll(".cell")) as HTMLElement[];
+    for (const cell of cells) {
       const label = cell.querySelector("span.label");
-      let dataKey = "";
-      if (label) {
-        dataKey =
-          Array.from(label.classList).find((c) => c !== "label") ?? "";
-      }
+      const dataKey = label
+        ? ((Array.from(label.classList) as string[]).find(
+            (c) => c !== "label",
+          ) ?? "")
+        : "";
       if (!dataKey) continue;
       out.push({ dataKey, cell });
     }

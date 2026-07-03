@@ -15,12 +15,18 @@
 
 import { FilterSet } from "./filterModel";
 import { getHeaderCells, getItemTreeRoot } from "./columns";
+import { getString } from "../utils/locale";
 import { log } from "../utils/log";
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const INPUT_CLASS = "column-filters-input";
 const CLEAR_CLASS = "column-filters-clear";
 const DEBOUNCE_MS = 300;
+// La cabecera puede tardar en montarse (React); se reintenta un número acotado
+// de veces en vez de indefinidamente, para no dejar un bucle vivo si la ventana
+// no llega a tener item tree (p.ej. ventanas secundarias).
+const OBSERVE_RETRY_MS = 500;
+const OBSERVE_MAX_RETRIES = 20;
 const HEADER_EVENTS = [
   "mousedown",
   "mouseup",
@@ -34,12 +40,15 @@ const HEADER_EVENTS = [
 export class HeaderFilters {
   private observer: MutationObserver | null = null;
   private debounceTimer: number | null = null;
+  private retryTimer: number | null = null;
+  private retriesLeft = OBSERVE_MAX_RETRIES;
   private injecting = false;
+  private disposed = false;
 
   constructor(
     private win: Window,
     private set: FilterSet,
-    private apply: () => Promise<void> | void,
+    private apply: () => Promise<unknown> | unknown,
   ) {}
 
   mount(): void {
@@ -48,9 +57,13 @@ export class HeaderFilters {
   }
 
   unmount(): void {
+    this.disposed = true;
     this.observer?.disconnect();
     this.observer = null;
     if (this.debounceTimer) this.win.clearTimeout(this.debounceTimer);
+    this.debounceTimer = null;
+    if (this.retryTimer) this.win.clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     this.removeInputs();
     this.restoreHeaderStyles();
   }
@@ -61,18 +74,29 @@ export class HeaderFilters {
   }
 
   private observe(): void {
+    if (this.disposed) return;
     const root = getItemTreeRoot(this.win);
     const header = root?.querySelector(".virtualized-table-header");
     if (!header) {
-      // La cabecera puede no existir aún; reintenta una vez.
-      this.win.setTimeout(() => this.observe(), 500);
+      if (this.retriesLeft-- > 0) {
+        this.retryTimer = this.win.setTimeout(
+          () => this.observe(),
+          OBSERVE_RETRY_MS,
+        ) as unknown as number;
+      } else {
+        log("Cabecera del item tree no encontrada; se deja de observar");
+      }
       return;
     }
-    this.observer = new this.win.MutationObserver(() => {
+    this.retryTimer = null;
+    const observer = new this.win.MutationObserver(() => {
       if (this.injecting) return;
       this.inject();
     });
-    this.observer.observe(header, { childList: true, subtree: true });
+    observer.observe(header, { childList: true, subtree: true });
+    this.observer = observer;
+    // La cabecera pudo aparecer después de mount(); asegurar la inyección inicial.
+    this.inject();
   }
 
   private inject(): void {
@@ -128,7 +152,11 @@ export class HeaderFilters {
     input.className = INPUT_CLASS;
     input.type = "text";
     input.placeholder = "⏷";
-    input.title = "Filtrar esta columna";
+    input.title = getString(
+      this.win,
+      "column-filters-input-tooltip",
+      "Filter this column",
+    );
     input.value = this.set.filters.get(dataKey)?.value ?? "";
     input.style.cssText = [
       "position: absolute !important",
@@ -151,7 +179,11 @@ export class HeaderFilters {
     const clearBtn = doc.createElementNS(XHTML, "span") as HTMLElement;
     clearBtn.className = CLEAR_CLASS;
     clearBtn.textContent = "×";
-    clearBtn.title = "Quitar el filtro de esta columna";
+    clearBtn.title = getString(
+      this.win,
+      "column-filters-clear-tooltip",
+      "Clear this column's filter",
+    );
     clearBtn.style.cssText = [
       "position: absolute !important",
       "bottom: 3px !important",
@@ -261,11 +293,10 @@ export class HeaderFilters {
   private removeInputs(): void {
     const root = getItemTreeRoot(this.win);
     if (!root) return;
-    for (const el of Array.from(
+    const els = Array.from(
       root.querySelectorAll(`.${INPUT_CLASS}, .${CLEAR_CLASS}`),
-    )) {
-      el.remove();
-    }
+    ) as HTMLElement[];
+    for (const el of els) el.remove();
   }
 
   private restoreHeaderStyles(): void {

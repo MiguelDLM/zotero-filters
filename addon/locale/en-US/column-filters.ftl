@@ -18,3 +18,5 @@ column-filters-search-values = Search values…
 column-filters-join-all = Match all conditions (AND)
 column-filters-join-any = Match any condition (OR)
 column-filters-active = { $count } active filter(s)
+column-filters-input-tooltip = Filter this column
+column-filters-clear-tooltip = Clear this column's filter
