@@ -10,6 +10,10 @@ Excel-style column header filters for the Zotero **7 / 8 / 9** item tree. Filter
 
 ---
 
+## Screenshot
+
+![Column Filters interface in Zotero](./example.png)
+
 ## Status
 
 🚧 **Version 0.1.2.** The core functionality is ready. Search boxes are integrated into the column headers and queries filter results instantly as you type.
