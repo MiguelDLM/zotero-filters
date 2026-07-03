@@ -1,6 +1,6 @@
 {
   "name": "zotero-column-filters",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Excel-style column header filters for the Zotero 7/8/9 item tree — filter your library by typing in the search box under any column header",
   "main": "src/index.ts",
   "scripts": {
