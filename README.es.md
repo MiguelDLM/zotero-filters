@@ -2,11 +2,11 @@
 
 [![GitHub Release](https://img.shields.io/github/v/release/MiguelDLM/zotero-filters?style=flat-square&logo=github&color=blue)](https://github.com/MiguelDLM/zotero-filters/releases)
 [![GitHub Downloads](https://img.shields.io/github/downloads/MiguelDLM/zotero-filters/total?style=flat-square&logo=github&color=green)](https://github.com/MiguelDLM/zotero-filters/releases)
-[![Zotero Compatibility](https://img.shields.io/badge/Zotero-7%20%7C%208%20%7C%209-red?style=flat-square)](https://www.zotero.org)
+[![Zotero Compatibility](https://img.shields.io/badge/Zotero-7%20%7C%208%20%7C%209%20%7C%2010-red?style=flat-square)](https://www.zotero.org)
 [![License](https://img.shields.io/github/license/MiguelDLM/zotero-filters?style=flat-square&color=orange)](./LICENSE)
 [![Author](https://img.shields.io/badge/author-MiguelDLM-blueviolet?style=flat-square)](https://github.com/MiguelDLM)
 
-Filtros de cabecera de columna estilo Excel para el árbol de elementos de Zotero **7 / 8 / 9**. Filtra tu biblioteca al instante escribiendo consultas directamente dentro de cada cabecera de columna.
+Filtros de cabecera de columna estilo Excel para el árbol de elementos de Zotero **7 / 8 / 9 / 10**. Filtra tu biblioteca al instante escribiendo consultas directamente dentro de cada cabecera de columna.
 
 🇬🇧 [English version](./README.md)
 
@@ -18,7 +18,7 @@ Filtros de cabecera de columna estilo Excel para el árbol de elementos de Zoter
 
 ## Estado
 
-🚧 **Versión 0.1.2.** La funcionalidad principal está lista. Los cuadros de búsqueda se integran en las cabeceras de columna y las consultas filtran los resultados al instante a medida que escribes.
+🚧 **Versión 0.1.3.** La funcionalidad principal está lista. Los cuadros de búsqueda se integran en las cabeceras de columna y las consultas filtran los resultados al instante a medida que escribes. Ahora compatible con Zotero 10.
 
 ## Características
 

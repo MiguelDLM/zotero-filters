@@ -1,14 +1,24 @@
 // Integración con el motor de búsqueda de Zotero.
 //
-// Estrategia (robusta frente a versiones): envolvemos `getSearchObject()` del
-// CollectionTreeRow activo para añadir nuestras condiciones a la búsqueda que ya
-// alimenta el item tree, y refrescamos la vista. Al limpiar, restauramos el
-// método original. Toda la interacción con internals va guardada y registrada.
+// Estrategia (robusta frente a versiones): envolvemos `getSearchObject()` de
+// cada CollectionTreeRow activo para añadir nuestras condiciones a la búsqueda
+// que ya alimenta el item tree, y refrescamos la vista. Al limpiar, restauramos
+// los métodos originales. Toda la interacción con internals va guardada y
+// registrada.
 //
-// Las condiciones se combinan con AND (joinMode "all"). El filtro tipo "lista de
-// valores" (inSet, estilo Excel) se traduce a condiciones `isNot` sobre los
-// valores NO marcados, lo que encaja de forma natural con el AND. Ver
-// docs/ARCHITECTURE.md para el razonamiento y limitaciones.
+// Zotero 10 sustituyó `itemsView.collectionTreeRow` (singular) por
+// `itemsView.collectionTreeRows` (array): ahora se pueden seleccionar varias
+// colecciones/búsquedas a la vez en una vista combinada. `getCollectionTreeRows()`
+// normaliza ambas formas para que el resto del módulo no distinga versión.
+//
+// Las condiciones se combinan con AND por defecto (joinMode "all": Zotero
+// combina con AND al nivel superior si no se indica lo contrario). El modo
+// "any" (OR entre columnas) se agrupa en un bloque `groupStart`/`joinMode:any`/
+// `groupEnd` aislado, para no mezclarse con AND con el resto de la búsqueda
+// base. El filtro tipo "lista de valores" (inSet, estilo Excel) se traduce a
+// condiciones `isNot` sobre los valores NO marcados. Ver docs/ARCHITECTURE.md
+// para el razonamiento y limitaciones, y docs/ZOTERO10-NOTES.md para el detalle
+// de `groupStart`/`groupEnd`/`joinMode`.
 
 import { ColumnFilter, FilterSet, isFilterEffective } from "./filterModel";
 import { mapColumnToSearchField } from "./columns";
@@ -79,18 +89,30 @@ export function buildConditions(set: FilterSet): SearchCondition[] {
   return conds;
 }
 
+/**
+ * Devuelve las collectionTreeRow(s) activas del item tree, normalizando la
+ * forma singular (Zotero 7-9: `collectionTreeRow`) y la plural (Zotero 10+:
+ * `collectionTreeRows`, selección múltiple).
+ */
+function getCollectionTreeRows(itemTree: any): any[] {
+  if (!itemTree) return [];
+  if (Array.isArray(itemTree.collectionTreeRows)) return itemTree.collectionTreeRows;
+  if (itemTree.collectionTreeRow) return [itemTree.collectionTreeRow];
+  return [];
+}
+
 const PATCH_FLAG = "__columnFiltersPatched";
 
 /** Conjunto de todos los CTR parcheados, para poder restaurarlos todos al limpiar. */
 const patchedCTRs = new Set<any>();
 
-/** Aplica el conjunto de filtros a la vista de items activa. */
+/** Aplica el conjunto de filtros a la vista de items activa (todas sus CTR). */
 export async function applyToItemsView(set: FilterSet): Promise<boolean> {
   const pane = Zotero.getActiveZoteroPane();
   const itemTree = pane?.itemsView as any;
-  const ctr = itemTree?.collectionTreeRow;
-  if (!itemTree || !ctr) {
-    log("No hay item tree / collectionTreeRow activos");
+  const ctrs = getCollectionTreeRows(itemTree);
+  if (!itemTree || ctrs.length === 0) {
+    log("No hay item tree / collectionTreeRow(s) activos");
     return false;
   }
 
@@ -99,31 +121,33 @@ export async function applyToItemsView(set: FilterSet): Promise<boolean> {
   try {
     if (conditions.length === 0) {
       // Al limpiar, restaurar TODOS los CTR que hayan sido parcheados,
-      // no solo el activo. Esto evita que un CTR anterior (p.ej. el de la
+      // no solo los activos. Esto evita que un CTR anterior (p.ej. el de la
       // biblioteca) quede con el parche huérfano cuando el usuario borró
       // los filtros desde otra colección.
       restoreAllPatched();
     } else {
-      patchSearchObject(ctr, conditions, set.joinMode);
+      for (const ctr of ctrs) patchSearchObject(ctr, conditions, set.joinMode);
     }
 
-    await refreshView(itemTree, ctr);
-    log(`Filtros aplicados: ${conditions.length} condicion(es)`);
+    await refreshView(itemTree, ctrs);
+    log(`Filtros aplicados: ${conditions.length} condicion(es) sobre ${ctrs.length} vista(s)`);
     return true;
   } catch (e) {
     log("applyToItemsView falló", e);
-    restoreSearchObject(ctr);
+    for (const ctr of ctrs) restoreSearchObject(ctr);
     return false;
   }
 }
 
 /**
- * Invalida las cachés del row y fuerza al item tree a reconsultar.
+ * Invalida las cachés de cada row y fuerza al item tree a reconsultar.
  * `getSearchResults()` cachea en `_cachedResults`; `clearCache()` lo borra
  * (es lo que llama internamente `setSearch`).
  */
-async function refreshView(itemTree: any, ctr: any): Promise<void> {
-  if (typeof ctr.clearCache === "function") ctr.clearCache();
+async function refreshView(itemTree: any, ctrs: any[]): Promise<void> {
+  for (const ctr of ctrs) {
+    if (typeof ctr.clearCache === "function") ctr.clearCache();
+  }
   if (typeof (Zotero as any).CollectionTreeCache?.clear === "function") {
     (Zotero as any).CollectionTreeCache.clear();
   }
@@ -136,8 +160,8 @@ async function refreshActiveView(): Promise<void> {
   try {
     const pane = Zotero.getActiveZoteroPane();
     const itemTree = pane?.itemsView as any;
-    const ctr = itemTree?.collectionTreeRow;
-    if (itemTree && ctr) await refreshView(itemTree, ctr);
+    const ctrs = getCollectionTreeRows(itemTree);
+    if (itemTree && ctrs.length > 0) await refreshView(itemTree, ctrs);
   } catch (e) {
     log("refreshActiveView falló", e);
   }
@@ -160,9 +184,23 @@ function patchSearchObject(
     // valor no-thenable, `await` lo devuelve tal cual.
     const search = await original.call(this);
     try {
-      if (joinMode === "any") search.addCondition("joinMode", "any", null);
-      for (const c of conditions) {
-        search.addCondition(c.condition, c.operator, c.value, true);
+      if (joinMode === "any" && conditions.length > 0) {
+        // Bloque OR aislado: sin agruparlo, "any" se mezclaría con AND junto
+        // al resto de la búsqueda base (p.ej. el texto de la quick search).
+        // Ver docs/ZOTERO10-NOTES.md para el mecanismo groupStart/groupEnd.
+        search.addCondition("groupStart", "true", "");
+        search.addCondition("joinMode", "any", "");
+        for (const c of conditions) {
+          search.addCondition(c.condition, c.operator, c.value);
+        }
+        search.addCondition("groupEnd", "true", "");
+      } else {
+        // joinMode "all": el nivel superior de Zotero.Search ya combina con
+        // AND por defecto cuando no hay marcador `joinMode`, así que basta
+        // con añadir las condiciones planas.
+        for (const c of conditions) {
+          search.addCondition(c.condition, c.operator, c.value);
+        }
       }
     } catch (e) {
       log("addCondition falló (posible campo/operador no soportado)", e);

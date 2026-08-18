@@ -1,10 +1,10 @@
 # Column Filters for Zotero
 
 [![GitHub Release](https://img.shields.io/github/v/release/MiguelDLM/zotero-filters?style=flat-square&logo=github&color=blue)](https://github.com/MiguelDLM/zotero-filters/releases/latest) [![GitHub Downloads](https://img.shields.io/github/downloads/MiguelDLM/zotero-filters/total?style=flat-square&logo=github&color=green)](https://github.com/MiguelDLM/zotero-filters/releases) [![Release date](https://img.shields.io/github/release-date/MiguelDLM/zotero-filters?style=flat-square)](https://github.com/MiguelDLM/zotero-filters/releases/latest) [![Last commit](https://img.shields.io/github/last-commit/MiguelDLM/zotero-filters?style=flat-square)](https://github.com/MiguelDLM/zotero-filters/commits/main)
-[![Zotero Compatibility](https://img.shields.io/badge/Zotero-7%20%7C%208%20%7C%209-red?style=flat-square)](https://www.zotero.org) [![License](https://img.shields.io/github/license/MiguelDLM/zotero-filters?style=flat-square&color=orange)](https://github.com/MiguelDLM/zotero-filters/blob/main/LICENSE) [![Author](https://img.shields.io/badge/author-MiguelDLM-blueviolet?style=flat-square)](https://github.com/MiguelDLM)
+[![Zotero Compatibility](https://img.shields.io/badge/Zotero-7%20%7C%208%20%7C%209%20%7C%2010-red?style=flat-square)](https://www.zotero.org) [![License](https://img.shields.io/github/license/MiguelDLM/zotero-filters?style=flat-square&color=orange)](https://github.com/MiguelDLM/zotero-filters/blob/main/LICENSE) [![Author](https://img.shields.io/badge/author-MiguelDLM-blueviolet?style=flat-square)](https://github.com/MiguelDLM)
 
 
-Excel-style column header filters for the Zotero **7 / 8 / 9** item tree. Filter your library instantly by typing queries directly inside each column header.
+Excel-style column header filters for the Zotero **7 / 8 / 9 / 10** item tree. Filter your library instantly by typing queries directly inside each column header.
 
 🇪🇸 [Versión en español](./README.es.md)
 
@@ -16,7 +16,7 @@ Excel-style column header filters for the Zotero **7 / 8 / 9** item tree. Filter
 
 ## Status
 
-🚧 **Version 0.1.2.** The core functionality is ready. Search boxes are integrated into the column headers and queries filter results instantly as you type.
+🚧 **Version 0.1.3.** The core functionality is ready. Search boxes are integrated into the column headers and queries filter results instantly as you type. Now compatible with Zotero 10.
 
 ## Features
 
